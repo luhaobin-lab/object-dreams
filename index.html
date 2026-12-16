@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN" data-host="static">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4382ca">
+<title>万物入梦</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./pixel.css">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./feed.css">
+<script type="importmap">{"imports":{"three":"./three.mjs","three/addons/":"./addons/"}}</script>
+</head>
+<body data-state="start">
+<canvas aria-label="向前推下方鼠标走路，左右推转身，斜推边走边转"></canvas>
+<div id="welcome"><span>万物入梦</span><small>正在入梦…</small></div>
+<div id="play" hidden>
+<header><h1 id="stamp"></h1></header>
+<button id="sound" aria-pressed="true"></button>
+<nav class="rail" aria-label="互动">
+  <button id="like" aria-label="点赞" aria-pressed="false" title="点赞"><span id="likes"></span></button>
+  <button id="discuss" aria-label="查看评论" title="评论"><span id="replies"></span></button>
+  <button id="mark" aria-label="收藏" aria-pressed="false" title="收藏"></button>
+  <button id="link" aria-label="分享当前视角" title="分享"></button>
+</nav>
+<dialog id="sheet" aria-label="梦境互动">
+<div id="handle"></div><button id="close" aria-label="关闭">×</button>
+<div id="comments" hidden>
+<h2><span id="replyTitle">评论</span></h2>
+<ul id="commentList"></ul>
+<small id="notice"></small>
+<form id="commentForm"><input maxlength="120" type="text" autocomplete="off" placeholder="你在这里发现了什么？" id="words" aria-label="写评论" required><button id="post">发送</button></form>
+</div>
+<div id="send" hidden>
+<h2>分享这一刻</h2>
+<p>朋友会从你现在的位置和朝向进入梦境。</p>
+<input id="url" aria-label="视角链接" readonly>
+<div class="inline"><button id="native">系统分享</button><button id="copy">复制链接</button></div>
+<small id="shareTip"></small>
+</div>
+<div id="bookmarks" hidden><h2>我的收藏</h2><div id="saves"></div><small>仅保存在当前浏览器</small></div>
+</dialog>
+<button id="act" hidden><span></span><i class="pointer" aria-hidden="true"></i></button>
+<div id="bound">
+  <p id="guide"></p>
+  <button id="pad" aria-label="单手行走和转向" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight">
+  </button>
+</div>
+</div>
+<p id="toast" role="status" hidden></p>
+<script type="module" src="./main.js"></script>
+</body></html>
