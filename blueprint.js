@@ -37,7 +37,21 @@ export function checkPlan(p){
  need(exact(p.colors,5)&&p.colors.every(c=>typeof c==='string'&&/^[a-fA-F0-9]{6}$/.test(c)),'palette')
  need(exact(p.actions,2)&&p.actions.every(a=>exact(a,4)&&verbs.includes(a[0])&&text(a[1],10)&&text(a[2],38)&&text(a[3],38)),'events')
  need(p.actions[0][0]!==p.actions[1][0],'identical events')
- return Object.fromEntries(['subject','title','story','rule','intensity','stage','floor','colors','companion','actions'].map(k=>[k,p[k]]))
+ if(p.rigs!==undefined){
+   const seen=new Set()
+   need(exact(p.rigs,2),'rigs')
+   for(const rig of p.rigs){
+     need(exact(rig,6),'hinge format')
+     const [parts,axis,x,y,z,rotation]=rig
+     need(Array.isArray(parts)&&parts.length>0&&parts.length<=24&&['x','y','z'].includes(axis),'axis')
+     for(const i of parts){
+       need(Number.isInteger(i)&&i>=0&&i<32&&!seen.has(i),'hinge part')
+       seen.add(i)
+     }
+     need([x,y,z,rotation].every(Number.isFinite)&&Math.max(Math.abs(x),Math.abs(y),Math.abs(z))<=1.5&&Math.abs(rotation)<=150,'hinge range')
+   }
+ }
+ return Object.fromEntries(['rigs','subject','title','story','rule','intensity','stage','floor','colors','companion','actions'].map(k=>[k,p[k]]))
 }
 export function metadata(p,hash){
  need(reference(hash),'digest')

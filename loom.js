@@ -30,7 +30,17 @@ export function compose(scene,spec,p,model,companion){
  const motif=(a,foreground=false)=>{
   if(!foreground&&dense&&nearby++>=3)return cloud(k,a)
   if(companion)return render(k,a,companion)
-  if(p.companion==='cottage')return cottage(k,a,paper,accent)
+  if(p.companion==='cottage'){
+    cottage(k,a,paper,accent)
+    if(p.intensity>72){
+      box(a,0,.92,1.21,1.68,.9,.08,ink)
+      for(const s of signs)for(let n=0;n<5;n++){
+        const x=(n-2)*.322
+        k.poly(a,[[x-.15,.92+s*.45,1.27],[x+.15,.92+s*.45,1.27],[x,.92+s*(.09+.08*(n%2)),1.30]],cream)
+      }
+    }
+    return
+  }
   if(p.companion==='mitten')return mitten(k,a,1)
   if(p.companion==='marble'){
     const glass=pattern('tile',white,0xd4f7fc);glass.alpha=.25
@@ -49,10 +59,18 @@ export function compose(scene,spec,p,model,companion){
  }
  const canopy=move()
  if(stage==='concourse'||stage==='arcade'){
-  box(canopy,0,8,-4,wide*2+.5,.32,38,white,tile,4,9)
+  box(canopy,0,8,1,wide*2+.5,.32,14,white,tile,4,9)
+  box(canopy,0,8,-28,wide*2+.5,.32,6,white,tile,4,9)
+  for(const s of signs){
+   box(canopy,s*(wide-.52),7.96,-12.5,1.4,.58,13,deep)
+   for(let i=0;i<11;i++){
+    box(canopy,s*(wide-.52),7.64,-6.46-i*1.2,1.42,.13,.63,accent)
+    box(P,s*(wide-.33),1.38,10-i*3.22,.48,.08,3.22,cream)
+   }
+  }
   for(let i=0;i<11;i++){
    const z=10-i*3.22
-   box(canopy,0,7.75,z,2,.09,.56,white);glow(canopy,0,7.59,z,2)
+   if(z>-6){box(canopy,0,7.75,z,2,.09,.56,white);glow(canopy,0,7.59,z,2)}
    for(const s of signs){
     const x=s*wide
     box(P,x,3.9,z,.38,8,.35,accent)
@@ -87,9 +105,42 @@ export function compose(scene,spec,p,model,companion){
   }
  }
  const roof=finish(canopy),idol=move()
- render(k,idol,model)
+ const rigs=p.rigs||[]
+ const moving=new Set(rigs.flatMap(r=>r[0]))
+ render(k,idol,{parts:model.parts.filter((_,i)=>!moving.has(i))})
  const hero=finish(idol)
+ const pivots=rigs.map(([indices,axis,x,y,z,degrees])=>{
+  const group=move(x,y,z)
+  render(k,at(group,-x,-y,-z),{parts:indices.map(i=>model.parts[i])})
+  const pivot=finish(group)
+  hero.add(pivot)
+  return {pivot,axis,angle:degrees*tau/360}
+ })
  const chorus=[]
+ const stream=move()
+ const spray=p.companion==='marble'
+ if(p.companion==='envelope'||spray){
+  for(let n=0;n<38;n++){
+   const a=tau*n/19,r=3.2+rand()*3.8
+   const d=at(stream,r*sin(a),n*.37-5.1,r*cos(a)*.8,a*.2,0,a*.46,.3+rand()*.52)
+   if(spray){
+     const c=[0xffe393,0xffddcb,0x82e6fc,0xffa1cd,0xefedff][n%5]
+     ball(d,0,0,0,.21,.21,.21,c,8)
+     ball(d,-.07,.11,.153,.048,.048,.048,white,5)
+     k.star(d,.22,.22,.11,.125,c,4)
+   }else envelope(k,d)
+  }
+ }
+ const cascade=finish(stream)
+ // Small luminous vanishing lines lead into the open air behind the exit.
+ for(const s of signs){
+  for(let n=0;n<18;n++){
+   const z=-17-n*1.12
+   box(P,s*(3+n*.22),.27,z,.19,.64,.16,deep)
+   ball(P,s*(3+n*.22),.62,z,.12,.12,.12,accent,6)
+  }
+ }
+
  const satellites=dense?5:8
  for(let i=0;i<satellites;i++){
   const q=move()
@@ -130,15 +181,26 @@ export function compose(scene,spec,p,model,companion){
   copies.rotation.z=.15*sin(t*.85)*f('copy')
   eclipse.position.set(0,38-29*f('eclipse'),-26)
   switches.forEach((q,i)=>{q.rotation.y=.27*sin(t*.8+i)+[a,b][i].value*tau;q.position.y=1.63+.11*sin(t*2)+[a,b][i].value*.4})
-  hero.rotation.set(0,.28*sin(t*.59)+f('unwind')*Math.PI*2.5,Math.PI*f('flip')+sin(t*.8)*.06)
-  hero.position.set(sin(t*.46)*.44,6.92+.35*sin(t*.67)+3*f('ascend')-1.7*watch,-12.5+2.4*watch)
-  hero.scale.setScalar(3.15+breath*1.26+f('eclipse')*.57)
-  chorus.forEach((q,i)=>{
-   const u=i*tau/satellites+t*.17+f('unwind')*tau*.73,R=5.48+f('scatter')*5-1.9*f('fold')
-   q.position.set(R*sin(u),6.2+R*.53*cos(u)+f('ascend')*4+f('drown')*1.6,-10+sin(u)*2+f('scatter')*5)
+  const approach=Math.min(1,Math.max(0,(-z-2)/6)),smooth=approach*approach*(3-2*approach)
+  pivots.forEach(({pivot,axis,angle},i)=>{pivot.rotation[axis]=angle*(i?b:a).value})
+  hero.rotation.set(-.11,.27*sin(t*.59)+f('unwind')*Math.PI*2.5,(pivots.length?.08:Math.PI)*f('flip')+sin(t*.8)*.045)
+  hero.position.set(sin(t*.46)*.44,6.38+.22*sin(t*.67)+.6*f('ascend')-watch*.86,-12.9-6.6*smooth+1.3*watch)
+  hero.scale.setScalar(2.62+breath*.92+f('eclipse')*.42)
+  const rise=f('ascend')
+  cascade.position.set(0,7-2*f('flip')+3*rise, -13-2*smooth)
+  cascade.rotation.y=t*(spray?.18:.14)+rise*1.3+f('scatter')*2
+  cascade.scale.set(1+.9*f('scatter'),1+.24*rise,1)
+  if(spray)hero.rotation.z+=.13*f('drown')
+  const cycle=t*.26
+  for(const [i,q] of chorus.entries()){
+   const u=i*tau/satellites+cycle+f('unwind')*tau*.73
+   const R=3.8+f('scatter')*2.7-1.43*f('fold')
+   q.position.set(R*sin(u),4.71+R*.48*cos(u)+rise*(1.3+1.85*sin(1.9*t+i))+.71*f('drown'),-10-3.6*smooth+sin(u*2)*2.04+f('scatter')*1.1)
    q.rotation.set(f('flip')*Math.PI,.42*sin(t+i)+watch*2,-u*f('fold')+.22*sin(i+t))
-   q.scale.setScalar(.9+.44*breath+.55*f('copy'))
-  })
+   q.scale.setScalar((spray?.61:.94)+.34*breath+.5*f('copy'))
+   if(p.companion==='cottage'){q.rotation.z=-.16*sin(u)-f('fold')*(u+half);q.scale.y*=1+breath*.44}
+   if(spray)q.position.y+=.43+.44*sin(t+u)+.95*smooth
+  }
  })
  return k.world(16,wide-.29,.109)
 }
